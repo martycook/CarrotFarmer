@@ -1,12 +1,20 @@
 # Carrot Farmer
 
+<p align="center">
+  <a href="https://martycook.github.io/CarrotFarmer/"><img src="assets/play-button.svg" alt="Play Carrot Farmer now" width="360"></a>
+</p>
+
+**Works in a web browser. Nothing to install.**
+
 A farming game made with Godot. Plant carrots, water them, pull the weeds and chase off the rabbits. Play alone, or take turns with a robot and see who grows more.
 
 ![Rabbits heading for the carrots](screenshots/rabbits.png)
 
-## Run it
+## Play it
 
-Install [Godot 4.8](https://godotengine.org/download), clone this repo, then in the Project Manager click **Import**, choose `project.godot` and press **F5**.
+Press **Play Now** or go to <https://martycook.github.io/CarrotFarmer/>. The first load downloads about 34 MB.
+
+To run it from the source instead, install [Godot 4.8](https://godotengine.org/download), clone this repo, then in the Project Manager click **Import**, choose `project.godot` and press **F5**.
 
 ## Starting a game
 
@@ -80,8 +88,13 @@ Your best score is kept until you close the game.
 | `scripts/` | The game code |
 | `art/` | The artwork |
 | `addons/godot_ai/` | The Godot AI editor plugin |
-| `screenshots/` | The pictures in this README |
+| `screenshots/`, `assets/` | The pictures and button in this README |
+| `export_presets.cfg` | Settings for the web build |
 | `LICENSE` | The MIT license |
+
+## Publishing the web version
+
+The web build lives on the `gh-pages` branch, which GitHub Pages serves. Pushing to `main` does not update it. After a change, export the **Web** preset (it writes to `build/web/`) and commit those files to `gh-pages`.
 
 ## Credits
 
