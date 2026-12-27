@@ -50,7 +50,7 @@ enum Phase { PREP, WAVE, OVER, REPORT }
 
 ## Everything that belongs to one player and is put away while the other plays.
 const OWN := ["wave", "seeds", "water", "can_size", "score", "shooed",
-		"_planted", "_lost", "_early_total", "_play_time", "prep_left", "_prep_total", "bed"]
+		"_planted", "_lost", "_early_total", "_play_time", "_round_points", "prep_left", "_prep_total", "bed"]
 
 const WELL := Vector2(5.6, -0.3)  # where the farmer stands to fill the can
 const WELL_REACH := 1.0
@@ -58,6 +58,7 @@ const WELL_REACH := 1.0
 const BED_SIZES := {3: Rect2i(1, 2, 6, 4), 5: Rect2i(1, 1, 6, 6)}
 const VIEW_CENTRE := Vector2(640, 263)
 const VIEW_ZOOM := 1.7
+const LENGTHS := {"Short": 3, "Medium": 5, "Long": 8}  # rounds in a game
 
 # Static, so they survive the reload between turns.
 static var farmer_look := 0  # picked on the title screen
@@ -73,7 +74,14 @@ var _bot := Autoplay.new()
 var _orders := Orders.new()  # what the person last clicked
 var _goal := Line2D.new()  # marks where they are headed
 var _card_button := Button.new()
+var _robot_picture := TextureRect.new()
+var _solo_button := Button.new()
+var _back_button := Button.new()
 var _demo_button := Button.new()
+var _intro_step := 0  # which start screen is up: demo, farmer, robot or length
+var _rounds := 0  # rounds in this game; 0 means no limit, as in the demo
+var _length_buttons: Array[Button] = []
+var _solo := false  # playing alone, with no robot turns
 var _menu_button := Button.new()
 var _fast_button := Button.new()
 var _go_button := Button.new()
@@ -105,6 +113,8 @@ var _chased_early := 0  # rabbits shooed before they finished a carrot
 var _spawn_in := 0.0
 var _start_requested := false
 var _bonus := 0  # points for starting this wave early
+var _round_points := 0  # what the last wave earned, early bonus included
+var _ready_card := false  # the card up now is "Ready for round N?"
 var _shoo_requested := false
 var _farmer: Farmer
 var _cursor := Line2D.new()
@@ -164,8 +174,7 @@ func _ready() -> void:
 
 	_build_hud()
 	if demo:
-		_show_report("Watch the robot tend the garden for %d waves." % demo_waves, "Watch")
-		_card_title.text = "Demo"
+		_close_report()  # they have already said yes, so straight into it
 	else:
 		_show_intro()
 
@@ -187,9 +196,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _intro and event.is_action_pressed("demo"):
 		demo = true
 		_reload()
-	elif _intro and event.is_action_pressed("move_left"):
+	elif _intro and _intro_step == 1 and event.is_action_pressed("move_left"):
 		_pick(0)
-	elif _intro and event.is_action_pressed("move_right"):
+	elif _intro and _intro_step == 1 and event.is_action_pressed("move_right"):
 		_pick(1)
 	elif event.is_action_pressed("start_wave") and phase == Phase.OVER:
 		_new_match()
@@ -439,6 +448,7 @@ func _end_wave() -> void:
 		points += 2 if c.watered else 1
 		c.dry_out()
 	score += points
+	_round_points = points + _bonus
 	wave += 1
 	var news := "+%d points (total %d)" % [points, score]
 	if _bonus > 0:
@@ -501,12 +511,13 @@ func _finish_round(news: String, title: String) -> void:
 		_show_report(news)
 		_card_title.text = title
 		return
-	# Over when both are out, or you are out and the robot is already ahead.
-	if _out[0] and (_out[1] or _saved[1].score > _saved[0].score):
+	# Over when neither has a round left, or you are out and the robot is already ahead.
+	if (_done(0) and _done(1)) or (_out[0] and _saved[1].score > _saved[0].score):
 		_final_screen()
 		return
+	var played := turn  # handing over changes turn
 	var next := 1 - turn
-	if _out[next]:
+	if _done(next):
 		next = turn
 	if next != turn:
 		_hand_over(next)
@@ -517,8 +528,33 @@ func _finish_round(news: String, title: String) -> void:
 		up = "The robot plays on: wave %d" % wave
 	else:
 		up = "Next: the robot's wave %d" % wave
+	# Once you have both played the same wave, say who did better at it.
+	if played == 1 and not _out[0]:
+		var verdict := _verdict()
+		title = verdict[0]
+		news = verdict[1]  # the robot's own seeds and weeds are left off
 	_show_report(news + "\n\n" + up, "Start" if next == 0 else "Watch")
 	_card_title.text = title
+
+
+## Title and score line comparing the wave you and the robot have both just played.
+func _verdict() -> Array:
+	var you := _saved[0]
+	var robot := _saved[1]
+	if _out[1]:
+		return ["You did better!", "The robot lost its garden. You still have yours."]
+	var mine: int = you._round_points
+	var theirs: int = robot._round_points
+	var title := "It's a draw!"
+	if mine != theirs:
+		title = "You did better!" if mine > theirs else "The robot did better!"
+	return [title, "Wave %d:  You +%d   -   Robot +%d\nTotal:  You %d   -   Robot %d"
+			% [robot.wave - 1, mine, theirs, you.score, robot.score]]
+
+
+## Out of carrots, or has played every round.
+func _done(who: int) -> bool:
+	return _out[who] or (_rounds > 0 and _saved[who].wave > _rounds)
 
 
 func _final_screen() -> void:
@@ -539,6 +575,17 @@ func _final_screen() -> void:
 		"Carrots planted:  You %d   -   Robot %d" % [you._planted, robot._planted],
 		"Carrots eaten:  You %d   -   Robot %d" % [you._lost, robot._lost],
 	]
+	if _solo:
+		_card_title.text = "Out of carrots!" if _out[0] else "Game complete!"
+		lines = [
+			"Points: %d" % you.score,
+			"Your best: %d%s" % [best_score, "  (new!)" if record else ""],
+			"",
+			"Waves survived: %d" % (you.wave - 1),
+			"Rabbits chased off: %d" % you.shooed,
+			"Carrots planted: %d" % you._planted,
+			"Carrots eaten: %d" % you._lost,
+		]
 	_card_button.text = "Play again"
 	_goal.hide()
 	_picks.hide()
@@ -728,7 +775,7 @@ func _update_hud() -> void:
 	_update_timer_bar()
 	var who := "Robot" if turn == 1 else "You"
 	var text := "%s    Score: %d" % [who, score]
-	if not demo:
+	if not demo and not _solo:
 		var them: int = _saved[1 - turn].score
 		text += "  (%s: %d)" % ["you" if turn == 1 else "robot", them]
 	text += "    Carrots: %d    Seeds: %d" % [_carrots().size(), seeds]
@@ -780,21 +827,76 @@ func _update_timer_bar() -> void:
 		_timer_fill.bg_color = Color("c97a1e")
 
 
+## The start screens: offer a demo, pick a farmer, who to play and how long, then the Ready card.
 func _show_intro() -> void:
-	_show_report("Take turns with the robot, a wave each.\nClick weeds, soil, carrots and the well.\nClick rabbits to drive them away.", "Start")
+	_show_report("Do you want to watch a demo first?", "No")
 	_intro = true
-	_card_title.text = "Think you can beat the robot?"
-	_picks.show()
+	_intro_step = 0
+	_card_title.text = "Carrot Farmer"
 	_demo_button.show()
+
+
+func _show_farmer_choice() -> void:
+	_show_report("", "Next")
+	_intro_step = 1
+	_card_title.text = "Choose your farmer"
+	_card_text.hide()
+	_picks.show()
+	_back_button.show()
 	_pick(farmer_look)
+
+
+func _show_mode_choice() -> void:
+	_show_report("Do you want to compete with the robot?", "Yes")
+	_intro_step = 2
+	_solo = false  # may have come back from the next screen
+	_out[1] = false
+	_card_title.text = "Meet the robot"
+	_robot_picture.show()
+	_back_button.show()
+	_solo_button.show()
+
+
+func _show_length_choice() -> void:
+	_show_report("How long do you want the game to be?")
+	_intro_step = 3
+	_rounds = 0
+	_card_title.text = "Game length"
+	_card_button.hide()
+	_back_button.show()
+	for button in _length_buttons:
+		button.show()
+
+
+func _choose_length(rounds: int) -> void:
+	_rounds = rounds
+	_close_report()
+
+
+## One start screen back.
+func _go_back() -> void:
+	if _intro_step == 1:
+		_show_intro()
+	elif _intro_step == 2:
+		_show_farmer_choice()
+	else:
+		_show_mode_choice()
 
 
 func _show_report(message: String, button := "Continue") -> void:
 	phase = Phase.REPORT
+	_ready_card = false
 	_orders.clear()
 	_goal.hide()
 	_card_button.text = button
+	_robot_picture.hide()
+	_card_button.show()
+	for length in _length_buttons:
+		length.hide()
+	_solo_button.hide()
+	_back_button.hide()
 	_demo_button.hide()
+	_card_text.show()
 	_card_title.text = "Round results"
 	_picks.hide()
 	_card_text.text = message
@@ -802,6 +904,13 @@ func _show_report(message: String, button := "Continue") -> void:
 	_card.show()
 	_farmer.set_process(false)
 	_cursor.hide()
+
+
+## The robot counts as already out, so every turn is yours.
+func _play_alone() -> void:
+	_solo = true
+	_out[1] = true
+	_close_report()
 
 
 func _pick(which: int) -> void:
@@ -812,9 +921,26 @@ func _pick(which: int) -> void:
 
 
 func _close_report() -> void:
+	if _intro and _intro_step == 0:
+		_show_farmer_choice()
+		return
+	if _intro and _intro_step == 1:
+		_show_mode_choice()
+		return
+	if _intro and _intro_step == 2:
+		_show_length_choice()
+		return
+	if _intro and _rounds == 0:
+		_rounds = LENGTHS.Medium  # Enter was pressed instead of a button
+	# Your results lead to one more card, so your round never starts by surprise.
+	if not _ready_card and not computer:
+		_intro = false
+		_show_report("Your turn", "Go!")
+		_card_title.text = "Ready for round %d%s?" % [wave, " of %d" % _rounds if _rounds > 0 else ""]
+		_ready_card = true
+		return
 	phase = Phase.PREP
 	_orders.clear()
-	_intro = false
 	_start_requested = false
 	_card.hide()
 	_farmer.set_process(true)
@@ -904,15 +1030,27 @@ func _build_hud() -> void:
 		button.pressed.connect(_pick.bind(i))
 		_picks.add_child(button)
 		_pick_buttons.append(button)
+	_robot_picture.texture = Farmer.ROBOT
+	_robot_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_robot_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_robot_picture.custom_minimum_size = Vector2(0, 220)
+	column.add_child(_robot_picture)
 	column.add_child(_card_text)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 24)
 	column.add_child(row)
+	_dress_button(_back_button, "Back", 32, row, _go_back)
+	_dress_button(_solo_button, "No", 32, row, _play_alone)
 	_dress_button(_card_button, "Continue", 32, row, _press_card)
-	_dress_button(_demo_button, "Watch a demo", 32, row, func() -> void:
+	_dress_button(_demo_button, "Yes", 32, row, func() -> void:
 		demo = true
 		_reload())
+	for length: String in LENGTHS:
+		var choice := Button.new()
+		_dress_button(choice, length, 32, row, _choose_length.bind(LENGTHS[length]))
+		choice.hide()
+		_length_buttons.append(choice)
 	_dress_button(_menu_button, "Restart", 28, hud, _new_match)
 	_menu_button.position = Vector2(1100, 8)
 	_dress_button(_fast_button, "Fast >>", 28, hud, func() -> void: pass)
