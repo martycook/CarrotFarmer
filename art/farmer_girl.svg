@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 64 96">
+  <defs>
+    <radialGradient id="skin" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffe0bd"/><stop offset="1" stop-color="#eeb184"/></radialGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a43c"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8662e"/><stop offset="1" stop-color="#8a3a18"/></linearGradient>
+    <linearGradient id="dress" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b77ae0"/><stop offset="1" stop-color="#7a3fae"/></linearGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd3e2"/><stop offset="1" stop-color="#f08cb0"/></linearGradient>
+  </defs>
+  <ellipse cx="32" cy="90" rx="19" ry="5" fill="#3a2a10" opacity="0.25"/>
+  <g stroke="#4a2a1c" stroke-width="1.6" stroke-linejoin="round">
+    <path d="M23 70h7v16h-7zM35 70h7v16h-7z" fill="url(#skin)"/>
+    <ellipse cx="25" cy="87" rx="8" ry="5" fill="#8a5530"/><ellipse cx="40" cy="87" rx="8" ry="5" fill="#8a5530"/>
+    <path d="M15 31q-11 8-8 22 3 9 11 6-4-8 1-16zM49 31q11 8 8 22-3 9-11 6 4-8-1-16z" fill="url(#hair)"/>
+    <path d="M19 52q-12 4-11 16 5 3 8-1l5-9zM45 52q12 4 11 16-5 3-8-1l-5-9z" fill="url(#shirt)"/>
+    <circle cx="11" cy="69" r="4.5" fill="url(#skin)"/><circle cx="53" cy="69" r="4.5" fill="url(#skin)"/>
+    <path d="M22 48q10 6 20 0l8 29q-18 7-36 0z" fill="url(#dress)"/>
+    <circle cx="32" cy="34" r="19" fill="url(#skin)"/>
+    <path d="M13 36q-1-18 19-18t19 18q-6-10-13-11-9 9-25 11z" fill="url(#hair)"/>
+    <ellipse cx="32" cy="21" rx="28" ry="8" fill="url(#hat)"/>
+    <path d="M18 21q0-19 14-19t14 19q-14 5-28 0z" fill="url(#hat)"/>
+    <path d="M18.5 17q13.5 5 27 0l.5 4.5q-14 5-28 0z" fill="#e8669a"/>
+    <path d="M44 17l8-4v9l-8-3-6 4v-9z" fill="#e8669a"/>
+  </g>
+  <ellipse cx="25" cy="38" rx="3" ry="4" fill="#3a2418"/><ellipse cx="39" cy="38" rx="3" ry="4" fill="#3a2418"/>
+  <circle cx="26" cy="36.5" r="1.2" fill="#fff"/><circle cx="40" cy="36.5" r="1.2" fill="#fff"/>
+  <ellipse cx="19" cy="44" rx="3.5" ry="2.2" fill="#f2806a" opacity="0.6"/><ellipse cx="45" cy="44" rx="3.5" ry="2.2" fill="#f2806a" opacity="0.6"/>
+  <path d="M27 45q5 6 10 0z" fill="#8a2e22"/>
+</svg>

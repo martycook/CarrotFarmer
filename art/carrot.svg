@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="104" viewBox="0 0 40 52">
+  <defs>
+    <linearGradient id="root" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e8620f"/></linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ee4a"/><stop offset="1" stop-color="#3c9a2c"/></linearGradient>
+  </defs>
+  <ellipse cx="20" cy="45" rx="15" ry="5.5" fill="#5a3018" opacity="0.55"/>
+  <g stroke="#2f6a1e" stroke-width="1.3" fill="url(#leaf)" stroke-linejoin="round">
+    <path d="M19 30Q2 26 3 9q7 2 8 7 1-2 3-1 7 6 5 15z"/>
+    <path d="M21 30q17-4 16-21-7 2-8 7-1-2-3-1-7 6-5 15z"/>
+    <path d="M20 31q-11-13-4-28 3 2 4 6 1-4 4-6 7 15-4 28z"/>
+  </g>
+  <path d="M10 32q10-9 20 0 0 8-7 13-3 3-6 0-7-5-7-13z" fill="url(#root)" stroke="#8a3a08" stroke-width="1.5"/>
+  <path d="M13 34h6M22 39h5" stroke="#b84a0a" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M14 31q3-3 7-3" stroke="#ffd999" stroke-width="2" fill="none" stroke-linecap="round"/>
+</svg>
