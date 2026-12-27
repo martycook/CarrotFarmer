@@ -9,6 +9,7 @@ const Rabbit := preload("res://scripts/rabbit.gd")
 const Autoplay := preload("res://scripts/autoplay.gd")
 const Orders := preload("res://scripts/orders.gd")
 const Weed := preload("res://scripts/weed.gd")
+const Finale := preload("res://scripts/finale.gd")
 
 ## REPORT is the status screen between rounds; nothing moves until it is closed.
 enum Phase { PREP, WAVE, OVER, REPORT }
@@ -122,6 +123,8 @@ var _world := Node2D.new()
 var _status := Label.new()
 var _seed_box := Control.new()
 var _card := CenterContainer.new()  # the status screen
+var _hud: CanvasLayer
+var _finale: Finale  # the victory party
 var _card_text := Label.new()
 var _card_time := 0.0
 
@@ -587,10 +590,24 @@ func _final_screen() -> void:
 			"Carrots eaten: %d" % you._lost,
 		]
 	_card_button.text = "Play again"
+	_start_finale(you.score, robot.score)
 	_goal.hide()
 	_picks.hide()
 	_card_text.text = "\n".join(lines)
 	_card.show()
+
+
+## The winner dances with the bunnies. Both do in a tie, and you do when playing alone.
+func _start_finale(yours: int, robots: int) -> void:
+	var winners: Array[Texture2D] = []
+	if _solo or yours >= robots:
+		winners.append(Farmer.LOOKS[farmer_look])
+	if not _solo and robots >= yours:
+		winners.append(Farmer.ROBOT)
+	_finale = Finale.new()
+	_hud.add_child(_finale)
+	_hud.move_child(_finale, _card.get_index())  # behind the card
+	_finale.start(winners)
 
 
 ## A copy of the current player's garden and numbers.
@@ -786,6 +803,7 @@ func _update_hud() -> void:
 	_go_button.visible = not computer and phase == Phase.PREP and not _carrots().is_empty()
 	var bonus := _early_bonus()
 	_go_button.text = "Bring on the rabbits!" + ("  +%d" % bonus if bonus > 0 else "")
+	_seed_box.visible = phase != Phase.OVER
 	_seed_box.queue_redraw()
 
 
@@ -948,6 +966,7 @@ func _close_report() -> void:
 
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
+	_hud = hud
 	add_child(hud)
 	for label: Label in [_status, _card_text]:
 		label.add_theme_color_override("font_color", Color.WHITE)
